@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Pet: Mahasiswa Virtual - DINKON</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f3ef;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+      color: #1a1a18;
+    }   
+    .pet-wrapper { width: 100%; max-width: 520px; }
+    .header { text-align: center; margin-bottom: 1.5rem; }
+    .header h1 { font-size: 20px; font-weight: 500; letter-spacing: -0.3px; }
+    .header p { font-size: 13px; color: #5f5e5a; margin-top: 4px; }
+    .pet-display {
+      background: #e8e7e3;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      text-align: center;
+      border: 0.5px solid rgba(0,0,0,0.12);
+    }
+    .pet-emoji { font-size: 64px; display: block; margin-bottom: 0.75rem; transition: transform 0.3s ease; }
+    .pet-emoji.bounce { animation: bounce 0.4s ease; }
+    @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+    .state-badge {
+      display: inline-block; font-size: 12px; font-weight: 500;
+      padding: 4px 14px; border-radius: 999px; margin-bottom: 0.5rem;
+      text-transform: capitalize; letter-spacing: 0.3px;
+    }
+    .pet-name { font-size: 18px; font-weight: 500; }
+    .stat-row { display: flex; gap: 8px; margin-top: 1rem; }
+    .stat {
+      flex: 1; background: #fff; border-radius: 8px; padding: 8px;
+      border: 0.5px solid rgba(0,0,0,0.1); text-align: center;
+    }
+    .stat-label { font-size: 11px; color: #5f5e5a; margin-bottom: 4px; }
+    .stat-bar { height: 4px; background: rgba(0,0,0,0.08); border-radius: 2px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+    .action-btn {
+      background: #fff; border: 0.5px solid rgba(0,0,0,0.18);
+      border-radius: 8px; padding: 14px 12px; cursor: pointer;
+      text-align: left; transition: background 0.15s, transform 0.1s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .action-btn:hover { background: #f0efe9; }
+    .action-btn:active { transform: scale(0.98); }
+    .btn-icon { font-size: 20px; flex-shrink: 0; }
+    .btn-label { font-size: 13px; font-weight: 500; color: #1a1a18; }
+    .btn-desc { font-size: 11px; color: #5f5e5a; margin-top: 1px; }
+    .log {
+      background: #fff; border: 0.5px solid rgba(0,0,0,0.1);
+      border-radius: 8px; padding: 12px; max-height: 140px; overflow-y: auto;
+    }
+    .log-item {
+      font-size: 12px; color: #5f5e5a; padding: 4px 0;
+      border-bottom: 0.5px solid rgba(0,0,0,0.07);
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-arrow { color: #b4b2a9; flex-shrink: 0; }
+    .log-empty { font-size: 12px; color: #b4b2a9; text-align: center; padding: 1rem; }
+    .game-over {
+      background: #e8e7e3; border-radius: 12px; padding: 2rem;
+      text-align: center; border: 0.5px solid rgba(0,0,0,0.12);
+    }
+    .game-over h2 { font-size: 18px; font-weight: 500; margin-bottom: 0.5rem; }
+    .game-over p { font-size: 13px; color: #5f5e5a; margin-bottom: 1.5rem; }
+    .restart-btn {
+      background: #fff; border: 0.5px solid rgba(0,0,0,0.18);
+      border-radius: 8px; padding: 10px 24px; cursor: pointer;
+      font-size: 13px; font-weight: 500; color: #1a1a18;
+    }
+    .restart-btn:hover { background: #f0efe9; }
+  </style>
+</head>
+<body>
+<div class="pet-wrapper">
+  <div class="header">
+    <h1>Virtual Pet: Mahasiswa Virtual</h1>
+    <p>Jaga keseimbangan DINKON agar tetap produktif!</p>
+  </div>
+
+  <div id="main-ui">
+    <div class="pet-display">
+      <span class="pet-emoji" id="pet-emoji">😊</span>
+      <div class="state-badge" id="state-badge">Santai</div>
+      <div class="pet-name">DINKON</div>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-label">Energi</div>
+          <div class="stat-bar"><div class="stat-fill" id="bar-energy" style="width:80%;background:#1D9E75"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Fokus</div>
+          <div class="stat-bar"><div class="stat-fill" id="bar-focus" style="width:50%;background:#378ADD"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Stres</div>
+          <div class="stat-bar"><div class="stat-fill" id="bar-stress" style="width:10%;background:#E24B4A"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions-grid" id="actions-grid">
+      <button class="action-btn" onclick="doAction(1)">
+        <span class="btn-icon">💻</span>
+        <div><div class="btn-label">Ngoding</div><div class="btn-desc">Tambah fokus, naikkan stres</div></div>
+      </button>
+      <button class="action-btn" onclick="doAction(2)">
+        <span class="btn-icon">🛋️</span>
+        <div><div class="btn-label">Istirahat</div><div class="btn-desc">Pulihkan energi</div></div>
+      </button>
+      <button class="action-btn" onclick="doAction(3)">
+        <span class="btn-icon">📚</span>
+        <div><div class="btn-label">Belajar</div><div class="btn-desc">Tingkatkan pengetahuan</div></div>
+      </button>
+      <button class="action-btn" onclick="doAction(4)">
+        <span class="btn-icon">☕</span>
+        <div><div class="btn-label">Minum Kopi</div><div class="btn-desc">Boost fokus sementara</div></div>
+      </button>
+      <button class="action-btn" style="grid-column:1/-1;justify-content:center;" onclick="doAction(5)">
+        <span class="btn-icon">😴</span>
+        <div><div class="btn-label">Tidur (Selesai)</div><div class="btn-desc">Akhiri sesi</div></div>
+      </button>
+    </div>
+
+    <div class="log" id="log">
+      <div class="log-empty">Belum ada aktivitas...</div>
+    </div>
+  </div>
+
+  <div id="game-over-ui" style="display:none">
+    <div class="game-over">
+      <span style="font-size:64px;display:block;margin-bottom:1rem">😴</span>
+      <h2>DINKON sudah tidur!</h2>
+      <p id="end-summary">Sesi selesai. DINKON butuh istirahat.</p>
+      <button class="restart-btn" onclick="restart()">Mulai Lagi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STATES = {
+    santai:  { emoji: "😊", label: "Santai",  badge: ["#E1F5EE","#0F6E56"], energy: 80, focus: 50, stress: 10 },
+    fokus:   { emoji: "🎯", label: "Fokus",   badge: ["#E6F1FB","#185FA5"], energy: 60, focus: 80, stress: 25 },
+    capek:   { emoji: "😓", label: "Capek",   badge: ["#FAEEDA","#854F0B"], energy: 30, focus: 50, stress: 55 },
+    stress:  { emoji: "😰", label: "Stress",  badge: ["#FCEBEB","#A32D2D"], energy: 20, focus: 30, stress: 85 },
+    ngantuk: { emoji: "🥱", label: "Ngantuk", badge: ["#F1EFE8","#5F5E5A"], energy: 15, focus: 20, stress: 70 },
+    tidur:   { emoji: "😴", label: "Tidur",   badge: ["#eee","#555"],       energy: 100, focus: 0, stress: 0  },
+  };
+
+  const TRANSITIONS = {
+    santai:  { 1:"fokus",   2:"santai",  3:"fokus",  4:"fokus",   5:"tidur" },
+    fokus:   { 1:"capek",   2:"santai",  3:"capek",  4:"fokus",   5:"tidur" },
+    capek:   { 1:"stress",  2:"santai",  3:"stress", 4:"fokus",   5:"tidur" },
+    stress:  { 1:"stress",  2:"santai",  3:"fokus",  4:"ngantuk", 5:"tidur" },
+    ngantuk: { 1:"stress",  2:"tidur",   3:"fokus",  4:"fokus",   5:"tidur" },
+    tidur:   { 1:"tidur",   2:"tidur",   3:"tidur",  4:"tidur",   5:"tidur" },
+  };
+
+  const MESSAGES = {
+    1: "DINKON sedang ngoding...",
+    2: "DINKON sedang istirahat...",
+    3: "DINKON sedang belajar...",
+    4: "DINKON minum kopi...",
+    5: "DINKON tidur... program selesai!",
+  };
+
+  let state = "santai";
+  let logEntries = [];
+  let actionCount = 0;
+
+  function updateUI() {
+    const s = STATES[state];
+    const emoji = document.getElementById("pet-emoji");
+    emoji.textContent = s.emoji;
+    emoji.classList.remove("bounce");
+    void emoji.offsetWidth;
+    emoji.classList.add("bounce");
+
+    const badge = document.getElementById("state-badge");
+    badge.textContent = s.label;
+    badge.style.background = s.badge[0];
+    badge.style.color = s.badge[1];
+
+    document.getElementById("bar-energy").style.width = s.energy + "%";
+    document.getElementById("bar-focus").style.width = s.focus + "%";
+    document.getElementById("bar-stress").style.width = s.stress + "%";
+  }
+
+  function addLog(msg, from, to) {
+    logEntries.unshift({ msg, from, to });
+    if (logEntries.length > 20) logEntries.pop();
+    renderLog();
+  }
+
+  function renderLog() {
+    const el = document.getElementById("log");
+    if (!logEntries.length) {
+      el.innerHTML = '<div class="log-empty">Belum ada aktivitas...</div>';
+      return;
+    }
+    el.innerHTML = logEntries.map(e =>
+      `<div class="log-item">
+        <span class="log-arrow">→</span>
+        <span>${e.msg} <span style="color:#b4b2a9">(${e.from} → ${e.to})</span></span>
+      </div>`
+    ).join("");
+  }
+
+  function doAction(pil) {
+    if (state === "tidur") return;
+    const from = state;
+    state = TRANSITIONS[state][pil];
+    actionCount++;
+    addLog(MESSAGES[pil], STATES[from].label, STATES[state].label);
+    updateUI();
+    if (state === "tidur") {
+      setTimeout(() => {
+        document.getElementById("main-ui").style.display = "none";
+        document.getElementById("game-over-ui").style.display = "block";
+        document.getElementById("end-summary").textContent =
+          `Selesai setelah ${actionCount} aksi. DINKON butuh istirahat yang cukup!`;
+      }, 600);
+    }
+  }
+
+  function restart() {
+    state = "santai";
+    logEntries = [];
+    actionCount = 0;
+    document.getElementById("main-ui").style.display = "block";
+    document.getElementById("game-over-ui").style.display = "none";
+    updateUI();
+    renderLog();
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
